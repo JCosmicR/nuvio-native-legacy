@@ -974,23 +974,23 @@ static void ajcIdiFaixas(int A) {
 // Segunda legenda: as duas legendas no player, a segunda no lugar, no
 // tamanho, na cor, no fundo e na borda escolhidos.
 static void ajcIdiLegenda2(int A) {
-  static const float COR[6][3] = { { 1, 1, 1 }, { 1, 0.86f, 0.2f }, { 0.4f, 0.9f, 0.4f }, { 0.4f, 0.65f, 1 },
-                                   { 1, 0.35f, 0.3f }, { 0.08f, 0.08f, 0.08f } };
+  float principal[3], segundaCor[3];
+  ajcCoresLegendas(principal, segundaCor);
   static const float FU[5] = { 0, 0.25f, 0.5f, 0.75f, 1.0f };
-  int c = ajustes_leg2_cor(), f = ajustes_leg2_fundo(), b = ajustes_leg2_borda(), junto = ajustes_leg2_junto();
+  int f = ajustes_leg2_fundo(), b = ajustes_leg2_borda(), junto = ajustes_leg2_junto();
   // O MESMO numero que o player usa (legendasui estiloSecundario): 0 = auto,
   // 90% da principal; senao o proprio percentual da opcao (ate 300%).
   int pct2 = ajustes_leg2_tamanho();
   float k = pct2 > 0 ? pct2 / 100.0f : 0.9f;
   float bw = 220 * k, bh = 9 * k, by = junto ? 262 - bh - 18 : 26, bx = 320 - bw * 0.5f;
-  const float *cc = c >= 0 && c < 6 ? COR[c] : COR[0];
   CIMG(ajArte(AJA_FUNDO, A), 0, 0, 640, 360, 22, 1);
   gfx_veu_css(CR(0, 240, 640, 120), 0, 0, 1.0f, 0.55f);
-  gfx_cor(CR(190, 286, 260, 22), 0.25f, 0, 0, 0, 0.5f); CBAR(200, 293, 240, 0.95f);
+  gfx_cor(CR(190, 286, 260, 22), 0.25f, 0, 0, 0, 0.5f);
+  gfx_cor(CR(200, 293, 240, 7), 0.5f, principal[0], principal[1], principal[2], 0.95f);
   gfx_cor(CR(bx - 10, by - 6, bw + 20, bh + 12), 0.25f, 0, 0, 0, f >= 0 && f < 5 ? FU[f] : 0.5f);
   { int oR, oG, oB; ajustes_leg_contorno_rgb(&oR, &oG, &oB);
     if (b > 0) gfx_cor(CR(bx - 1.5f, by - 1.5f, bw + 3, bh + 3), 0.5f, oR / 255.0f, oG / 255.0f, oB / 255.0f, 0.9f); }
-  gfx_cor(CR(bx, by, bw, bh), 0.5f, cc[0], cc[1], cc[2], 0.95f);
+  gfx_cor(CR(bx, by, bw, bh), 0.5f, segundaCor[0], segundaCor[1], segundaCor[2], 0.95f);
   ajcFoco(AJ_LEG2_POS, bx - 10, by - 6, bw + 20, bh + 12, 6);
   ajcFoco(AJ_LEG2_TAMANHO, bx - 10, by - 6, bw + 20, bh + 12, 6);
   ajcFoco(AJ_LEG2_COR, bx - 10, by - 6, bw + 20, bh + 12, 6);

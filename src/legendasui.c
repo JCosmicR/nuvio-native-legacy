@@ -1142,13 +1142,6 @@ void legendasui_corpo(GfxRect c, float a) {
 static float bandaFim;
 static float larguraSecundaria(void) { return NV_TELA_W - 120.0f; }
 
-static void corEstilo(int i, int *r, int *g, int *b) {
-  static const unsigned char c[VIDEO_LEG_NCORES][3] = {
-    {255,255,255},{255,222,48},{64,224,112},{78,156,255},{255,80,80},{18,18,18}};
-  if (i < 0 || i >= VIDEO_LEG_NCORES) i = 0;
-  *r = c[i][0]; *g = c[i][1]; *b = c[i][2];
-}
-
 typedef struct { TxtLinha cor, borda; } Leg2Linha;
 
 // Arabic/Hebrew: shape + visual order of an already wrapped line (bidi.c),
@@ -1210,7 +1203,7 @@ static VideoLegendaEstilo estiloSecundario(const VideoLegendaEstilo *e, TxtEstil
   if (pct > TXT_LEG_PCT_MAX) pct = TXT_LEG_PCT_MAX;
   pct = (pct / 10) * 10;
   *est = (TxtEstilo)(TXT_LEG_50 + (pct - TXT_LEG_PCT_MIN) / 10);
-  corEstilo(secundario.cor, r, g, b);
+  video_legenda_texto_canais(secundario.cor, r, g, b);
   *fundo = secundario.fundo;
   *borda = secundario.borda;
   return secundario;

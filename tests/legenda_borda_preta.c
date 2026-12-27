@@ -5,10 +5,16 @@ void sync_proteger_ajustes_locais(void) {}
 
 static char dirPrefs[512];
 static int prefsLidas, aspecto;
-const char *const VIDEO_LEG_CORES[VIDEO_LEG_NCORES] = {"White", "Yellow", "Green", "Blue", "Red", "Grey"};
-const char *const VIDEO_LEG_CORES_PT[VIDEO_LEG_NCORES] = {"White", "Yellow", "Green", "Blue", "Red", "Grey"};
+const char *const VIDEO_LEG_CORES[VIDEO_LEG_NCORES] = {"White", "Yellow", "Green", "Blue", "Red", "Black", "Gray"};
+const char *const VIDEO_LEG_CORES_PT[VIDEO_LEG_NCORES] = {"White", "Yellow", "Green", "Blue", "Red", "Black", "Gray"};
 char *SDL_GetBasePath(void) { return NULL; }
 void SDL_free(void *p) { free(p); }
+void legfontes_dir(const char *dir) { (void)dir; }
+int legfontes_n(void) { return 0; }
+int legfontes_selecionada(int slot) { (void)slot; return -1; }
+int legfontes_escolher_transacao(int slot, int indice, int (*confirmar)(void *), void *u) {
+  (void)slot; (void)indice; return confirmar(u);
+}
 void dados_marcar_sujo(int imediato) { (void)imediato; }
 void video_legenda_estilo(const VideoLegendaEstilo *e) { (void)e; }
 #include "prefs.inc"
@@ -87,6 +93,22 @@ int main(int argc, char **argv) {
   assert(fclose(f) == 0);
   player_dir(argv[1]); player_leg_estilo_carregar();
   assert(ajustes_leg_borda_rgb(player_leg_estilo()->corBorda) == 0);
+  // Gray text follows Black without moving saved indices or changing the border palette.
+  assert(OPCOES[AJ_LEG1_COR].n == 7 && OPCOES[AJ_LEG2_COR].n == 8);
+  assert(OPCOES[AJ_LEG1_COR_BORDA].n == 6 && OPCOES[AJ_LEG2_COR_BORDA].n == 7);
+  assert(!strcmp(V_LEG_COR[6], "Cinza") && !strcmp(V_LEG2_COR[7], "Cinza"));
+  assert(video_legenda_texto_rgb(5) == 0x121212u);
+  assert(ajLegendaDefinir(AJ_LEG1_COR, 6));
+  player_dir(argv[1]); player_leg_estilo_carregar();
+  assert(player_leg_estilo()->cor == 6 && player_leg_estilo()->corBorda == 0);
+  assert(video_legenda_texto_rgb(player_leg_estilo()->cor) == 0xb0b0b0u);
+  valor[AJ_LEG2_COR] = 0;
+  ajustes_leg2_estilo(player_leg_estilo(), &secondary);
+  assert(secondary.cor == 6);
+  assert(ajLegendaDefinir(AJ_LEG1_COR, 0));
+  valor[AJ_LEG2_COR] = 7;
+  ajustes_leg2_estilo(player_leg_estilo(), &secondary);
+  assert(secondary.cor == 6 && player_leg_estilo()->cor == 0);
   puts("legenda_borda_preta: PASS");
   return 0;
 }

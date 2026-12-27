@@ -97,6 +97,15 @@ int main(void) {
   assert(alturaEstilo() == h0);
   tecla(SDLK_RETURN, 0); assert(ctl == -1 && estilo.cor == VIDEO_LEG_NCORES - 1);
 
+  int r, g, b;
+  video_legenda_texto_canais(estilo.cor, &r, &g, &b);
+  assert(r == 176 && g == 176 && b == 176);
+  tecla(SDLK_RETURN, 0); tecla(SDLK_RIGHT, 0); assert(estilo.cor == 0);
+  tecla(SDLK_RETURN, 0);
+  irPara(EST_COR_BORDA); estilo.corBorda = 0;
+  tecla(SDLK_RETURN, 0); tecla(SDLK_LEFT, 0); assert(estilo.corBorda == 5);
+  tecla(SDLK_RETURN, 0);
+
   // Fonte: the list opens, the panel keeps its height, the choice is live.
   irPara(1);
   tecla(SDLK_RETURN, 0); assert(ctl == 1 && estTipo(ctl) == 3 && ctlSub == TXT_FAMILIA_INTER);

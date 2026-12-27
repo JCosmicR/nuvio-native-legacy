@@ -448,13 +448,26 @@ typedef struct {
   int corBorda;   // -1 unset (legacy outline); 0 Black, 1 White, 2 Yellow, 3 Green, 4 Blue, 5 Red
 } VideoLegendaEstilo;
 
-#define VIDEO_LEG_NCORES 6
-// A borda tem preto puro como padrao; as demais amostras usam a paleta do texto.
-static inline unsigned video_legenda_borda_rgb(int indice) {
+// Os indices ficam gravados nas preferencias. Acrescentar novas cores no fim.
+#define VIDEO_LEG_NCORES 7
+#define VIDEO_LEG_NCORES_BORDA 6
+static inline unsigned video_legenda_texto_rgb(int indice) {
   static const unsigned cores[VIDEO_LEG_NCORES] = {
-    0x000000u, 0xffffffu, 0xffde30u, 0x40e070u, 0x4e9cffu, 0xff5050u
+    0xffffffu, 0xffde30u, 0x40e070u, 0x4e9cffu, 0xff5050u, 0x121212u, 0xb0b0b0u
   };
   return cores[indice >= 0 && indice < VIDEO_LEG_NCORES ? indice : 0];
+}
+static inline void video_legenda_texto_canais(int indice, int *r, int *g, int *b) {
+  unsigned rgb = video_legenda_texto_rgb(indice);
+  *r = (rgb >> 16) & 255; *g = (rgb >> 8) & 255; *b = rgb & 255;
+}
+
+// A borda tem preto puro como padrao; as demais amostras usam a paleta do texto.
+static inline unsigned video_legenda_borda_rgb(int indice) {
+  static const unsigned cores[VIDEO_LEG_NCORES_BORDA] = {
+    0x000000u, 0xffffffu, 0xffde30u, 0x40e070u, 0x4e9cffu, 0xff5050u
+  };
+  return cores[indice >= 0 && indice < VIDEO_LEG_NCORES_BORDA ? indice : 0];
 }
 // Nomes que o uMS aceita em charColor. Expostos porque a folha desenha os
 // rotulos e precisa da mesma ordem.

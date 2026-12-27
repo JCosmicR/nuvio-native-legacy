@@ -478,13 +478,13 @@ static void ajcT_forcada(int op) {
   ajcChaveCanto(k);
 }
 static void ajcT_leg2(int op) {
-  static const float COR[7][3] = { { 1, 1, 1 }, { 1, 1, 1 }, { 1, 0.9f, 0.2f }, { 0.4f, 0.9f, 0.4f },
-                                   { 0.4f, 0.7f, 1 }, { 1, 0.35f, 0.3f }, { 0.1f, 0.1f, 0.1f } };
+  float principal[3], segundaCor[3];
+  int c = ajcCoresLegendas(principal, segundaCor);
   static const float FUN[6] = { 0.45f, 0.0f, 0.25f, 0.5f, 0.75f, 1.0f };
   static const char *PCT[6] = { "=", "0", "25", "50", "75", "100" };
   static const char *L[3] = { "PT", "EN", "ES" };
   float p = ajc_onda(2.0f), junto = ajcValor(AJ_LEG2_POS), yb = 74 + (276 - 74) * junto, tam, lw;
-  int c = valor[AJ_LEG2_COR] >= 0 && valor[AJ_LEG2_COR] < 7 ? valor[AJ_LEG2_COR] : 0, i;
+  int i;
   int vf = valor[AJ_LEG2_FUNDO] >= 0 && valor[AJ_LEG2_FUNDO] < 6 ? valor[AJ_LEG2_FUNDO] : 0;
   int vb = valor[AJ_LEG2_BORDA] >= 0 && valor[AJ_LEG2_BORDA] < 4 ? valor[AJ_LEG2_BORDA] : 0;
   // Tamanho real da opcao (ajustes_leg2_tamanho): 0 = auto, 90% da principal;
@@ -495,7 +495,7 @@ static void ajcT_leg2(int op) {
   tm = tam;
   lw = 220 * tam;
   ajcT_fundoVideo();
-  ajc_legenda(320, 330, 1.0f, 0.45f, 1, 1, 1, 0, 0.7f);
+  ajc_legenda(320, 330, 1.0f, 0.45f, principal[0], principal[1], principal[2], 0, 0.7f);
   if (op == AJ_LEG2_POS) {   // as duas posicoes possiveis: a ativa cheia, a outra so o rastro
     ajc_ret(320 - lw * 0.5f, 52, lw, 32, 6, 1, 1, 1, 0.10f * junto + 0.05f);
     ajc_ret(320 - lw * 0.5f, 250, lw, 32, 6, 1, 1, 1, 0.10f * (1 - junto) + 0.05f);
@@ -511,8 +511,8 @@ static void ajcT_leg2(int op) {
   if (op == AJ_LEG2_TAMANHO) tm = tam * (0.82f + 0.18f * ajc_onda(2.4f));
   if (op == AJ_LEG2_FUNDO) fundo = (vf == 0 ? 0.45f : FUN[vf]) * (0.35f + 0.65f * p);
   if (op == AJ_LEG2_BORDA) borda = vb >= 2 ? 1.0f : 0.0f;
-  if (op == AJ_LEG2_COR && c == 6 && fundo < 0.3f) fundo = 0.5f;
-  ajc_legenda(320, yb, tm, fundo, COR[c][0], COR[c][1], COR[c][2], borda, 1);
+  if (op == AJ_LEG2_COR && c == 5 && fundo < 0.3f) fundo = 0.5f;
+  ajc_legenda(320, yb, tm, fundo, segundaCor[0], segundaCor[1], segundaCor[2], borda, 1);
   ajc_foco(320 - lw * 0.5f - 6, yb - 34 * tam - 4, lw + 12, 34 * tam + 12, 8, 0.4f + 0.6f * p);
   if (op == AJ_LEG2_TAMANHO) {   // a regua do tamanho
     const char *rot = textoValor(AJ_LEG2_TAMANHO);   // o rotulo real: "Automático", "60%".."300%"
@@ -521,10 +521,11 @@ static void ajcT_leg2(int op) {
     ajc_icone("aj_type", 90, 160, 44, 0.85f);
   }
   if (op == AJ_LEG2_COR) {
-    for (i = 1; i < 7; i++) {
-      float x = 130 + i * 70;
-      ajc_bolinha(x, 160, 52, COR[i][0], COR[i][1], COR[i][2], 1);
-      if (i == c || (c == 0 && i == 1)) ajc_foco(x - 30, 130, 60, 60, 30, 1);
+    for (i = 0; i < VIDEO_LEG_NCORES; i++) {
+      float x = 150 + i * 70, rgb[3];
+      ajcCorLegenda(i, rgb);
+      ajc_bolinha(x, 160, 52, rgb[0], rgb[1], rgb[2], 1);
+      if (i == c) ajc_foco(x - 30, 130, 60, 60, 30, 1);
     }
     ajc_icone("aj_palette", 66, 160, 40, 0.85f);
   }

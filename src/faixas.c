@@ -66,14 +66,6 @@ static float anim;
 // 0..1: a folha de legenda virando a BARRA DE ESTILO no topo (barra_desenhar).
 static float animTopo;
 #define FX_BARRA_COLS 5
-// As cores das legendas, na ordem de VIDEO_LEG_CORES (a mesma de player.c).
-static void corLegenda(int i, int *r, int *g, int *b) {
-  static const unsigned char c[VIDEO_LEG_NCORES][3] = {
-    {255,255,255},{255,222,48},{64,224,112},{78,156,255},{255,80,80},{18,18,18}};
-  if (i < 0 || i >= VIDEO_LEG_NCORES) i = 0;
-  *r = c[i][0]; *g = c[i][1]; *b = c[i][2];
-}
-
 // Qual legenda EXTERNA (OpenSubtitles) esta valendo, em indice da lista
 // combinada — ou -1 quando a ativa e embutida ou nao ha nenhuma.
 //
@@ -648,8 +640,8 @@ static void valorEstilo(int linha, char *dst, size_t tam) {
     // a faixa que o player da TV desenha segue o peso do aparelho.
     case 8: snprintf(dst, tam, "%s", i18n(e->negrito ? "Ligado" : "Desligado")); break;
     case EST_COR_BORDA: {
-      int c = e->corBorda >= 0 && e->corBorda < VIDEO_LEG_NCORES ? e->corBorda : 0;
-      snprintf(dst, tam, "%s", VIDEO_LEG_CORES_PT[c ? c - 1 : VIDEO_LEG_NCORES - 1]);
+      int c = e->corBorda >= 0 && e->corBorda < VIDEO_LEG_NCORES_BORDA ? e->corBorda : 0;
+      snprintf(dst, tam, "%s", c ? VIDEO_LEG_CORES_PT[c - 1] : "Preto");
       break; }
     default: dst[0] = 0; break;   // "Restaurar padrao" e acao, nao valor
   }
@@ -690,6 +682,10 @@ static const EstSlider EST_SL[FX_N_ESTILO] = {
 static int estSlider(int i) { return i >= 0 && i < FX_N_ESTILO && EST_SL[i].max > EST_SL[i].min; }
 // 0 = sem controle, 1 = slider, 2 = paleta, 3 = lista de fontes.
 static int estTipo(int i) { return estSlider(i) ? 1 : i == EST_COR || i == EST_COR_BORDA ? 2 : i == EST_FONTE ? 3 : 0; }
+
+static int paletaTamanho(int linha) {
+  return linha == EST_COR_BORDA ? VIDEO_LEG_NCORES_BORDA : VIDEO_LEG_NCORES;
+}
 
 static int ctlVis = -1;    // o ultimo aberto: o controle continua desenhado enquanto fecha
 static int ctlSub;         // amostra / fonte com o foco
@@ -740,7 +736,7 @@ static void estAbrir(int i) {
          : i == EST_FONTE ? player_leg_estilo()->familia : 0;
   if (i == EST_COR_BORDA) {
     unsigned rgb = ajustes_leg_borda_rgb(player_leg_estilo()->corBorda);
-    for (int c = 0; c < VIDEO_LEG_NCORES; c++)
+    for (int c = 0; c < VIDEO_LEG_NCORES_BORDA; c++)
       if (video_legenda_borda_rgb(c) == rgb) { ctlSub = c; break; }
   }
   if (estSlider(i)) ctlFrac = estFrac(i);
@@ -1181,7 +1177,10 @@ static int estiloTecla(SDL_Keycode k, int rep) {
     if (voltar) { ctl = -1; return 1; }
     if (ok) { if (t > 1) estEscolher(ctlSub); ctl = -1; return 1; }
     if (t == 1) { if (dx) estPasso(ctl, dx, rep); }
-    else if (t == 2) { if (dx) estEscolher((ctlSub + dx + VIDEO_LEG_NCORES) % VIDEO_LEG_NCORES); }
+    else if (t == 2) {
+      int n = paletaTamanho(ctl);
+      if (dx) estEscolher((ctlSub + dx + n) % n);
+    }
     else {   // fontes: 2 colunas, bundled followed by imported faces
       int n = ctlSub + dx + dy * 2;
       if (n >= 0 && n < TXT_FAMILIA_N + legfontes_n()) estEscolher(n);
@@ -1869,7 +1868,7 @@ static void celulaEstiloTelefone(int i, GfxRect r, float a, int ativa) {
   if (cor) {
     int cr,cg,cb;
     if (i == EST_COR_BORDA) { unsigned rgb = video_legenda_borda_rgb(player_leg_estilo()->corBorda); cr = (rgb >> 16) & 255; cg = (rgb >> 8) & 255; cb = rgb & 255; }
-    else corLegenda(player_leg_estilo()->cor, &cr,&cg,&cb);
+    else video_legenda_texto_canais(player_leg_estilo()->cor, &cr,&cg,&cb);
     gfx_cor((GfxRect){x,yv+(vh-20)*.5f,20,20},.5f,cr/255.0f,cg/255.0f,cb/255.0f,a);
     x += 30;
   }
@@ -1904,7 +1903,7 @@ static void celulaEstilo(int i, GfxRect r, float a, int ativa) {
     if ((i == EST_COR || i == EST_COR_BORDA) && !pres) {
       int cr, cg, cb;
       if (i == EST_COR_BORDA) { unsigned rgb = video_legenda_borda_rgb(player_leg_estilo()->corBorda); cr = (rgb >> 16) & 255; cg = (rgb >> 8) & 255; cb = rgb & 255; }
-      else corLegenda(player_leg_estilo()->cor, &cr, &cg, &cb);
+      else video_legenda_texto_canais(player_leg_estilo()->cor, &cr, &cg, &cb);
       gfx_cor((GfxRect){ x, yv + ((float)lv.h - 20.0f) * 0.5f, 20.0f, 20.0f }, 0.5f, cr / 255.0f, cg / 255.0f, cb / 255.0f, a);
       x += 20.0f + 10.0f;
     }
@@ -1985,24 +1984,25 @@ static void sliderCtl(int i, GfxRect r, float a, int ativo) {
   }
 }
 
-static int paletaColunas(float largura) {
+static int paletaColunas(float largura, int n) {
   float min = estiloToqueMin();
-  return min > 0 && largura + .01f < VIDEO_LEG_NCORES * min ? 3 : VIDEO_LEG_NCORES;
+  return min > 0 && largura + .01f < n * min ? (n + 1) / 2 : n;
 }
 static void paletaCtl(GfxRect r, float a, int ativo) {
-  float d = 56.0f, vao = 34.0f, tot = d * VIDEO_LEG_NCORES + vao * (VIDEO_LEG_NCORES - 1);
+  int n = paletaTamanho(ctlVis);
+  float d = 56.0f, vao = 34.0f, tot = d * n + vao * (n - 1);
   float x = r.x + (r.w - tot) * 0.5f, cy = r.y + r.h * 0.5f, ar, ag, ab;
-  int i, telefone = telefoneui_ativo(), cols = paletaColunas(r.w);
+  int i, telefone = telefoneui_ativo(), cols = paletaColunas(r.w, n);
   float cw = 0, ch = 0;
   if (telefone) {
-    int rows = (VIDEO_LEG_NCORES + cols - 1) / cols;
+    int rows = (n + cols - 1) / cols;
     cw = estiloToqueMin(); if (cw < d + vao) cw = d + vao;
     ch = (r.h - 6.0f * (rows - 1)) / rows;
     x = r.x + (r.w - cw * cols) * .5f;
   }
   ajustes_acento_marca(&ar, &ag, &ab);
   fundoCtl(r, a);
-  for (i = 0; i < VIDEO_LEG_NCORES; i++) {
+  for (i = 0; i < n; i++) {
     int cr, cg, cb;
     float s = ctlAmostra[i], dd = d * (1.0f + 0.16f * s);
     float ai = a * anim_clamp(ctlAnim * 1.7f - (float)i * 0.12f, 0.0f, 1.0f);
@@ -2010,7 +2010,7 @@ static void paletaCtl(GfxRect r, float a, int ativo) {
     float yc = telefone ? r.y + (ch + 6.0f) * (i / cols) + ch * .5f : cy;
     GfxRect c = { cx - dd * .5f, yc - dd * .5f, dd, dd };
     if (ctlVis == EST_COR_BORDA) { unsigned rgb = video_legenda_borda_rgb(i); cr = (rgb >> 16) & 255; cg = (rgb >> 8) & 255; cb = rgb & 255; }
-    else corLegenda(i, &cr, &cg, &cb);
+    else video_legenda_texto_canais(i, &cr, &cg, &cb);
     gfx_cor(c, 0.5f, cr / 255.0f, cg / 255.0f, cb / 255.0f, ai);
     gfx_anel(c, 0.5f, 1.0f, 1, 1, 1, 0.22f * ai);                 // a amostra escura nao some no fundo
     if (i == (ctlVis == EST_COR_BORDA ? player_leg_estilo()->corBorda : player_leg_estilo()->cor)) gfx_anel_fora(c, 0.5f, 5.0f, 3.0f, ar, ag, ab, ai);   // a em uso
@@ -2053,7 +2053,7 @@ static void fontesCtl(GfxRect r, float a, int ativo) {
 static void controleEstilo(int i, GfxRect g, float a, int ativo) {
   if (estTipo(i) == 3) { fontesCtl(g, a, ativo); return; }
   { GfxRect ra = { g.x, g.y, g.w, IL_EST_CEL_H }, rb = { g.x, g.y + IL_EST_CEL_H + 6.0f, g.w, IL_EST_CEL_H };
-    if (telefoneui_ativo() && estTipo(i) == 2 && paletaColunas(g.w) < VIDEO_LEG_NCORES)
+    if (telefoneui_ativo() && estTipo(i) == 2 && paletaColunas(g.w, paletaTamanho(i)) < paletaTamanho(i))
       rb.h = g.h - (rb.y - g.y);
     celulaEstilo(i, ra, a, 0);                          // o item, com o valor ao vivo
     if (ativo) ponteiro_alvo(ra.x, ra.y, ra.w, ra.h, NULL, ponteiroFecharCtl, 0, 0);

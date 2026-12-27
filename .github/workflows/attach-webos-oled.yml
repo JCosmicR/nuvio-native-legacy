@@ -1,0 +1,24 @@
+name: Attach verified webOS IPK to v2.0.8-oled.1
+on:
+  push:
+    branches: [publish-webos-oled-1]
+permissions:
+  contents: write
+jobs:
+  attach:
+    if: github.repository == 'JCosmicR/nuvio-native-legacy' && github.event.created
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      IPK: space.nuvio.native.legacy_2.0.8_arm.ipk
+    steps:
+      - name: Download and verify published IPK
+        run: |
+          curl -fLSs --retry 2 -o "$IPK" "https://raw.githubusercontent.com/JCosmicR/nuvio-native-legacy/3df75b3b79968c3af5096d1293599f6aa5aa13a2/$IPK"
+          echo "5be5441967bc474635831f7a51108044e563cff5a2552dda65a5aec2c6c4c474  $IPK" | sha256sum -c -
+      - name: Attach IPK without overwriting existing assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v2.0.8-oled.1" --jq .id)" = 500137508
+          gh release upload v2.0.8-oled.1 "$IPK" --repo "$GITHUB_REPOSITORY"

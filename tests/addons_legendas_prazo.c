@@ -1,5 +1,9 @@
 // Selecionador real, alimentado pelo worker de addons_legendas.c e relogio virtual.
 #include "../src/faixas.c"
+static int ocultarSdh;
+int ajustes_ocultar_sdh(void) { return ocultarSdh; }
+const char *legenda_idioma(const char *id, const char *arq) { (void)arq; return id; }
+
 #include "../src/legmemoria.c"
 #include "../src/legauto.c"
 #include <assert.h>

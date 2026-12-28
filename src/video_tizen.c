@@ -87,6 +87,8 @@
 #include "video_reconexao.h"
 #include "linguas.h"
 #include "audioescolha.h"
+#include "filtrofaixas.h"
+#include "ajustes.h"
 #include "idioma.h"
 #include "marco.h"
 #include "mkv.h"
@@ -1014,7 +1016,7 @@ static void escolherAudioPreferido(void) {
     c[i].pode = !c[i].dts;
     c[i].numero = faixaAudio[i].numero;
   }
-  k = audioesc_escolher(c, nAudio, &o);
+  k = filtro_escolher_audio(c, faixaAudio, nAudio, audioAtual, ajustes_ocultar_ad(), &o);
   if (k < 0) {
     printf("[video] audio: nenhuma regra da ordem escolhe entre as %d: fica a do arquivo\n", nAudio);
     fflush(stdout);
@@ -1075,7 +1077,9 @@ static void aplicarIdiomasDoMkv(const MkvFaixa *fx, int n) {
     else if (fx[j].tipo == TIPO_LEG && nL == nLeg && kL < nLeg)
       f = &faixaLeg[kL++];
     if (!f) continue;
-    if (fx[j].tipo == TIPO_LEG && fx[j].nome[0])
+    f->descricao = fx[j].descricao;
+    f->sdh = fx[j].sdh;
+    if (fx[j].nome[0])
       snprintf(f->nome, sizeof f->nome, "%s", fx[j].nome);
     if (f->idioma[0]) continue;                 // o player ja sabia: nao mexer
     if (!fx[j].idioma[0] || !strcmp(fx[j].idioma, "und")) continue;
@@ -1091,7 +1095,7 @@ static void aplicarIdiomasDoMkv(const MkvFaixa *fx, int n) {
   }
   printf("[mkv] %d faixa(s) ganharam idioma do container\n", casou);
   fflush(stdout);
-  if (casou) escolherAudioPreferido();
+  if (casou || (ajustes_ocultar_ad() && filtro_ad(video_audio(audioAtual)))) escolherAudioPreferido();
 }
 
 // DESPEJA O getCurrentStreamInfo NO LOG, uma vez por titulo.

@@ -172,6 +172,20 @@ static int casarTipo(int nF, const VideoFaixa *f, const MkvFaixa *fx, int n, int
   return pulouImagem ? 2 : 1;
 }
 
+static void identificarAudio(VideoFaixa *f, const MkvFaixa *m) {
+  f->descricao |= m->descricao;
+  if (m->nome[0]) snprintf(f->nome, sizeof f->nome, "%s", m->nome);
+}
+
+void faixasmkv_audio_acessivel(VideoFaixa *aud, int nAud, const MkvFaixa *fx, int n) {
+  int mapa[NV_FAIXA_MAX];
+  if (!aud || !fx || nAud < 1 || nAud > NV_FAIXA_MAX) return;
+  casarTipo(nAud, aud, fx, n, MKV_AUDIO, mapa);
+  for (int k = 0; k < nAud; k++)
+    if (mapa[k] >= 0 && audioCompativel(&aud[k], &fx[mapa[k]]))
+      identificarAudio(&aud[k], &fx[mapa[k]]);
+}
+
 int faixasmkv_overlay(const char *c, int textoSimples) {
   if (!c || !*c) return 0;
   if (!strncmp(c, "S_TEXT/ASS", 10) || !strncmp(c, "S_TEXT/SSA", 10)) return 1;
@@ -194,6 +208,7 @@ static int aplicarUma(VideoFaixa *f, const MkvFaixa *m, int ordinal) {
   else if (m->tipo == MKV_AUDIO) snprintf(base, sizeof base, "%s %d", i18n("Áudio"), ordinal);
   else snprintf(base, sizeof base, "%s %d", i18n("Legenda"), ordinal);
   if (m->tipo == MKV_AUDIO) {
+    identificarAudio(f, m);
     // "Inglês · E-AC3 5.1" (#269: "nem o codec nem o 5.1/7.1"). O nome da
     // faixa, quando util, ja costuma trazer os dois ("DD 5.1", "Japanese 5.1
     // Opus") e vai no lugar do codec; os canais so entram se ele nao disser.
@@ -217,6 +232,7 @@ static int aplicarUma(VideoFaixa *f, const MkvFaixa *m, int ordinal) {
     // "Forçada" (#287: a flag e de forcada, nao de placas).
     int letreiro = ling_letreiro(m->nome, m->forcado);
     f->letreiro = letreiro;
+    f->sdh = m->sdh;
     f->tipoLeg = ling_tipo_legenda(m->nome, m->forcado, m->sdh);
     if (letreiro && !(m->nome[0] && ling_letreiro(m->nome, 0)))
       snprintf(rot, sizeof rot, "%s%s%s", base, SEP, i18n(ling_tipo_legenda_rotulo(f->tipoLeg)));

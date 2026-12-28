@@ -191,9 +191,10 @@ int main(void) {
   responses[0] = "{\"error\":\"PRIVATE_TOKEN\"}"; run(2, "tt123", "movie"); assert(nLegs == 1);
   responses[0] = NULL; status[0] = 404; run(2, "tt123", "movie"); assert(nLegs == 1);
 
-  responses[0] = "{\"subtitles\":[{\"lang\":\"ron\",\"url\":\"https://fixture.invalid/ok.srt\",\"season\":2,\"episode\":4},{\"lang\":\"ron\",\"url\":\"https://fixture.invalid/wrong.srt\",\"season\":2,\"episode\":3},{\"lang\":\"ron\",\"url\":\"https://fixture.invalid/filename-wrong.srt\",\"subtitleFileName\":\"Show.S02E03.srt\"}]}";
+  responses[0] = "{\"subtitles\":[{\"lang\":\"ron\",\"url\":\"https://fixture.invalid/ok.srt\",\"hearingImpaired\":true,\"season\":2,\"episode\":4},{\"lang\":\"ron\",\"url\":\"https://fixture.invalid/wrong.srt\",\"season\":2,\"episode\":3},{\"lang\":\"ron\",\"url\":\"https://fixture.invalid/filename-wrong.srt\",\"subtitleFileName\":\"Show.S02E03.srt\"}]}";
   status[0] = 200; run(1, "tt123:2:4", "series");
   assert(nLegs == 1 && strstr(legs[0].url, "/ok.srt"));
+  assert(legs[0].sdh);
   // #201: extras do Stremio. Hash medido por dois Range, valores codificados,
   // ordem hash/tamanho/nome; addon que recusa extras ganha o pedido antigo.
   {

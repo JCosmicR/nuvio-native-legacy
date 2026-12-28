@@ -1,5 +1,11 @@
 // #421: a escolha real mantem a TV durante a colheita; ASS nao muda.
 #include "../src/faixas.c"
+static int ocultarSdh;
+int ajustes_ocultar_sdh(void) { return ocultarSdh; }
+const char *legenda_idioma(const char *id, const char *arq) { (void)arq; return id; }
+static int ocultarAd;
+int ajustes_ocultar_ad(void) { return ocultarAd; }
+
 #include <assert.h>
 int xtream_url_limitada(const char *url) { (void)url; return 0; }
 static VideoFaixa faixa;
@@ -19,6 +25,8 @@ void player_toast(const char *texto, unsigned ms) { (void)texto; (void)ms; toast
 unsigned legenda_geracao(void) { return 0; }
 int legenda_ligada_em(unsigned geracao) { (void)geracao; return 1; }
 int mkvass_nogo(void) { return 0; }
+void mkvass_retomar(void) {}
+void mkvass_retomar_segurando(void) {}
 int mkvass_estado(void) { return MKVASS_COMPLETO; }
 void mkvass_estatisticas(long *pedidos, long *bytes, int *col, int *total) {
   if (pedidos) *pedidos = 0; if (bytes) *bytes = 0;

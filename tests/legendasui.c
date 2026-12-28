@@ -1,5 +1,9 @@
 // Subtitle selector regression: model invariants retained across the #425 UI.
 #include "../src/legendasui.c"
+static int ocultarSdh;
+int ajustes_ocultar_sdh(void) { return ocultarSdh; }
+const char *legenda_idioma(const char *id, const char *arq) { (void)arq; return id; }
+
 #include "linguas.h"
 #include "../src/legauto.c"
 #include <assert.h>
@@ -197,6 +201,18 @@ int main(void) {
     assert(!strcmp(legendasui_tipo_rotulo(&c[3]), "Forçada"));
     assert(!strcmp(legendasui_tipo_rotulo(&c[1]), "SDH") && !c[1].completaPar);
     assert(!strcmp(legendasui_tipo_rotulo(&c[2]), "Legenda completa"));
+    Legenda extra[] = {
+      {.arquivo = "Film.en.HI.srt"}, {.rotulo = "English [CC]"},
+      {.arquivo = "Film.hi.srt", .idioma = "hi"}, {.rotulo = "English", .sdh = 1}
+    };
+    ocultarSdh = 1;
+    n = legendasui_montar(pe, 4, extra, 4, c, 8);
+    assert(n == 4 && c[0].indice == 0 && c[1].indice == 3 && c[2].indice == 1);
+    assert(!c[3].embutida && c[3].indice == 2);
+    emb[1].sdh = 1; // forced + SDH
+    assert(legendasui_montar(pe, 4, NULL, 0, c, 8) == 2);
+    ocultarSdh = 0;
+    assert(legendasui_montar(pe, 4, extra, 4, c, 8) == 8);
     { LegUiCand a; memset(&a, 0, sizeof a); assert(!legendasui_tipo_rotulo(&a)); }   // addons: nothing
     memcpy(emb, sal, sizeof sal); }
 

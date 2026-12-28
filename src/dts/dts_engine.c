@@ -874,6 +874,8 @@ int dts_engine_open(DtsEngine *e,const char *url,const char *headers,int audio,i
     if(kind && e->info.n_tracks<DTS_TRACK_MAX) {
       DtsTrack *t=&e->info.tracks[e->info.n_tracks++]; t->kind=kind; t->stream_index=i; t->stream_id=s->id;
       t->channels=p->ch_layout.nb_channels; t->forced=!!(s->disposition&AV_DISPOSITION_FORCED);
+      t->descricao=!!(s->disposition&AV_DISPOSITION_VISUAL_IMPAIRED);
+      t->sdh=!!(s->disposition&AV_DISPOSITION_HEARING_IMPAIRED);
       snprintf(t->codec,sizeof(t->codec),"%s",avcodec_get_name(p->codec_id));
       copy_metadata(t->language,sizeof(t->language),s->metadata,"language");
       copy_metadata(t->title,sizeof(t->title),s->metadata,"title");

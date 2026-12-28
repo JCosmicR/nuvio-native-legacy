@@ -38,6 +38,7 @@ typedef struct {
   // BlockAdditionMapping e o BlockAddIDType do ultimo ('dvcC' = 0x64766343),
   // nalTam = lengthSizeMinusOne+1 do hvcC (0 sem hvcC), entradaInteira = a
   // TrackEntry foi lida ate o fim (0 = parou num elemento invalido).
+  int  descricao;     // FlagVisualImpaired (audiodescricao)
   long cpN;
   int  hvccNal62, bamN, nalTam, entradaInteira;
   unsigned long bamTipo;

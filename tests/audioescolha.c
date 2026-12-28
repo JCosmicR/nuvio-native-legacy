@@ -4,6 +4,7 @@
 //
 //   bash tests/audioescolha.sh
 #include "audioescolha.h"
+#include "filtrofaixas.h"
 #include "linguas.h"
 #include <stdio.h>
 #include <string.h>
@@ -111,6 +112,17 @@ int main(void) {
   ling_local_audio2("");
   ling_local_audio("");
   ok(!strcmp(ling_audio2(), ""), "account sentinel ORIGINAL: no second language");
+  {
+    AudioCand c[] = { A("en", "aac", "English", 2, 0, 1), A("fr", "aac", "French", 2, 0, 1) };
+    VideoFaixa v[] = { {.nome = "English [Audio Description]"}, {.nome = "Adventure AAC"} };
+    audioesc_lembrar("en", "aac", "English", 2);
+    ok(filtro_escolher_audio(c, v, 2, 0, 0, NULL) == 0, "filter off: remembered AD");
+    ok(filtro_escolher_audio(c, v, 2, 0, 1, NULL) == 1, "leave default AD without a preferred alternative");
+    v[1].descricao = 1;
+    ok(filtro_escolher_audio(c, v, 2, 0, 1, NULL) == -1, "only AD: no automatic switch");
+    ok(!filtro_marca("English [non-SDH]", 0, "en") && !filtro_marca("sans AD", 1, "fr"), "negated markers");
+    ok(!filtro_marca("Hi-Fi", 0, "en") && !filtro_marca("HI", 0, "hi"), "ambiguous labels");
+  }
   printf(falhas ? "audioescolha: %d FAIL(S)\n" : "audioescolha: ok\n", falhas);
   return falhas != 0;
 }

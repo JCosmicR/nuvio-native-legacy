@@ -5,6 +5,10 @@
 // slot refusing embedded/ASS without touching the primary, independent
 // offsets, and the AutoSync provider row (hidden when NULL).
 #include "../src/legendasui.c"
+static int ocultarSdh;
+int ajustes_ocultar_sdh(void) { return ocultarSdh; }
+const char *legenda_idioma(const char *id, const char *arq) { (void)arq; return id; }
+
 #include "linguas.h"
 #include "../src/legauto.c"
 #include <assert.h>

@@ -73,6 +73,14 @@ int main(void) {
   assert(valor[AJ_LEG_MOSTRAR] == 0 && somenteDesteAparelho(AJ_LEG_MOSTRAR));
   assert(!strcmp(CHAVE[AJ_LEG_MOSTRAR], "legendaMostrarLocal"));
   assert(!ajustes_legendas_todas());
+  assert(!ajustes_ocultar_ad() && !ajustes_ocultar_sdh());
+  assert(somenteDesteAparelho(AJ_OCULTAR_AD) && somenteDesteAparelho(AJ_OCULTAR_SDH));
+  assert(ajCenaSecao(AJ_OCULTAR_AD) == AJC_IDI_FAIXAS && ajCenaSecao(AJ_OCULTAR_SDH) == AJC_IDI_FAIXAS);
+  valor[AJ_OCULTAR_AD] = 0;
+  assert(ajustes_ocultar_ad() && !ajustes_ocultar_sdh());
+  valor[AJ_OCULTAR_AD] = 1; valor[AJ_OCULTAR_SDH] = 0;
+  assert(!ajustes_ocultar_ad() && ajustes_ocultar_sdh());
+  valor[AJ_OCULTAR_SDH] = 1;
   valor[AJ_LEG_MOSTRAR] = 1; assert(ajustes_legendas_todas()); valor[AJ_LEG_MOSTRAR] = 0;
   assert(ajCenaSecao(AJ_LEG_MOSTRAR) == AJC_IDI_FAIXAS);
   // #205: Brilho da interface em HDR: Automatico de fabrica, local, chave propria.

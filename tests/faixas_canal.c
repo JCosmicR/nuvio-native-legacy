@@ -5,6 +5,9 @@
 // Subtitles sheet of a live channel listed the previous movie's OpenSubtitles
 // results. On a live channel only the stream's own tracks count.
 #include "../src/faixas.c"
+static int ocultarAd;
+int ajustes_ocultar_ad(void) { return ocultarAd; }
+
 #include <assert.h>
 static Legenda filme[3];
 static int nEmb;
@@ -13,7 +16,9 @@ static const char *canal = "";
 int video_n_legenda(void) { return nEmb; }
 const VideoFaixa *video_legenda(int i) { return i >= 0 && i < nEmb ? &emb[i] : NULL; }
 int mkvass_estado(void) { return 0; }
-int video_n_audio(void) { return 1; }
+static VideoFaixa aud[3] = { {.nome = "English AD"}, {.nome = "Adventure"}, {.nome = "Full"} };
+int video_n_audio(void) { return 3; }
+const VideoFaixa *video_audio(int i) { return i >= 0 && i < 3 ? &aud[i] : NULL; }
 int mkvass_varredura(void) { return 0; }
 int addons_n_legendas(void) { return 3; }
 const Legenda *addons_legenda(int i) { return i >= 0 && i < 3 ? &filme[i] : NULL; }
@@ -26,6 +31,18 @@ void player_leg_estilo_tocou(int m) { (void)m; }
 int assrender_ativo(void) { return 0; }
 int assrender_texto_simples(void) { return 0; }
 int main(void) {
+  ocultarAd = 1;
+  mapearAudio(2);
+  assert(nLinhas(0) == 2 && foco[0] == 1 && audioDaLinha(1) == 2);
+  aud[1].descricao = 1;
+  mapearAudio(audioDaLinha(foco[0]));
+  assert(nLinhas(0) == 1 && foco[0] == 0 && audioDaLinha(0) == 2);
+  aud[2].descricao = 1;
+  mapearAudio(2);
+  assert(nLinhas(0) == 0 && audioDaLinha(0) == -1);
+  ocultarAd = 0;
+  assert(nLinhas(0) == 3 && audioDaLinha(1) == 1);
+
   // #439: every 10% step is selectable up to 300%, no wrap (the slider clamps).
   estilo.tamanho = 250;
   for (int pct = 260; pct <= 300; pct += 10) {

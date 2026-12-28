@@ -7,6 +7,7 @@
 int proxyts_e_url(const char *u) { (void)u; return 0; }
 int ajustes_dts_tpk_modo(void) { return DTSTPK_DESLIGADO; }
 int ajustes_dts_ac3(void) { return 1; }
+int ajustes_ocultar_ad(void) { return 0; }
 int dts_tpk_disponivel(void) { return 0; }
 const char *dts_tpk_modo_nome(int m) { (void)m; return "-"; }
 int dts_tpk_abrir(const char *url, const char *headers, int audio_ordinal, int stereo_aac,

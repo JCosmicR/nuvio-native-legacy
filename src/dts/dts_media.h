@@ -9,6 +9,7 @@ enum { DTS_VIDEO = 1, DTS_AUDIO = 2, DTS_SUBTITLE = 3 };
 typedef struct {
   int stream_index, stream_id, kind, channels, forced;
   char codec[24], language[16], title[64];
+  int descricao, sdh;
 } DtsTrack;
 typedef struct {
   char video_codec[16], audio_codec[16], hdr[24];

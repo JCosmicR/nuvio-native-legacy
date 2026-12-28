@@ -19,7 +19,7 @@ printf '1\n00:00:01,000 --> 00:00:02,000\nx\n' > "$DIR/s.srt"
   -map 0:v -map 1:a -map 2:a -map 3:s -map 4:s -map 5:s -map 6:s \
   -c:v libx264 -preset ultrafast -c:a aac -ac:a:0 6 -ac:a:1 2 -c:s srt \
   -metadata:s:a:0 language=hun -metadata:s:a:0 title="DD 5.1" \
-  -metadata:s:a:1 language=eng \
+  -metadata:s:a:1 language=eng -disposition:a:1 visual_impaired \
   -metadata:s:s:0 language=hun \
   -metadata:s:s:1 language=hun -metadata:s:s:1 title="Forced" \
   -metadata:s:s:2 language=eng -disposition:s:2 forced \

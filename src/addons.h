@@ -242,6 +242,7 @@ typedef struct {
   char arquivo[96];  // subtitleFileName / movieReleaseName as sent; "" = not sent
   char id[256];      // identidade enviada pelo addon; "" = nao enviada
   int addonIndice;   // origem para dedup por id+addon
+  int sdh;           // Metadados do provedor, independentes do nome
 } Legenda;
 
 void addons_buscar_legendas(const char *imdb, const char *tipo);

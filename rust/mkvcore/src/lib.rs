@@ -54,6 +54,7 @@ pub struct MkvFaixa {
     dv_el: c_int,
     dv_bl: c_int,
     dv_compat: c_int,
+    descricao: c_int,
     cp_n: c_long,
     hvcc_nal62: c_int,
     bam_n: c_int,
@@ -97,7 +98,7 @@ pub struct NvDiagOut {
 // Layout contract with src/mkvcore.h (which has the same numbers as
 // _Static_assert): LP64 vs ILP32 `long`.
 const LONG8: bool = core::mem::size_of::<c_long>() == 8;
-const _: () = assert!(core::mem::size_of::<MkvFaixa>() == if LONG8 { 160 } else { 148 });
+const _: () = assert!(core::mem::size_of::<MkvFaixa>() == if LONG8 { 160 } else { 152 });
 const _: () = assert!(core::mem::size_of::<MkvCap>() == 72);
 const _: () = assert!(core::mem::size_of::<NvMkvScan>() == 56);
 const _: () = assert!(core::mem::size_of::<NvDiagOut>() == 32);
@@ -119,6 +120,7 @@ impl MkvFaixa {
             dv_el: 0,
             dv_bl: 0,
             dv_compat: 0,
+            descricao: 0,
             cp_n: 0,
             hvcc_nal62: 0,
             bam_n: 0,
@@ -291,6 +293,7 @@ const ID_LANG_BCP47: u32 = 0x22_B59D;
 const ID_NAME: u32 = 0x536E;
 const ID_CODECID: u32 = 0x86;
 const ID_FLAGFORCED: u32 = 0x55AA;
+const ID_FLAGVISUAL: u32 = 0x55AC;
 const ID_FLAGHEARING: u32 = 0x55AB;
 const ID_AUDIO: u32 = 0xE1;
 const ID_CHANNELS: u32 = 0x9F;
@@ -382,6 +385,7 @@ fn ler_entrada(e: &[u8]) -> MkvFaixa {
             ler_hvcc(v, &mut f);
         }
         ID_FLAGFORCED => f.forcado = c_int::from(ler_uint(v) != 0),
+        ID_FLAGVISUAL => f.descricao = c_int::from(ler_uint(v) != 0),
         ID_FLAGHEARING => f.sdh = c_int::from(ler_uint(v) != 0),
         ID_AUDIO => {
             filhos(v, |aid, av| {

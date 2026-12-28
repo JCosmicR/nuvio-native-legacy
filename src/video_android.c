@@ -38,6 +38,7 @@
 #include "idioma.h"
 #include "linguas.h"
 #include "audioescolha.h"
+#include "filtrofaixas.h"
 #include "streamfitpassiva.h"
 #include "audsync.h"
 #include "cacheboost.h"
@@ -422,7 +423,7 @@ static void escolherAudioPreferido(void) {
     // primeira faixa do arquivo, seja qual for o codec (dono, 15/10).
     c[i].dts = 0; c[i].pode = 1; c[i].numero = faixaAudio[i].numero;
   }
-  k = audioesc_escolher(c, nAudio, &o);
+  k = filtro_escolher_audio(c, faixaAudio, nAudio, audioAtual, ajustes_ocultar_ad(), &o);
   if (k < 0 || k == audioAtual) return;
   printf("[video] audio pela ordem (%s): %s (faixa %d de %d)\n", audioesc_origem_nome(o), faixaAudio[k].rotulo, k + 1, nAudio);
   video_escolher_audio(k);
@@ -450,6 +451,9 @@ JNIEXPORT void JNICALL Java_space_nuvio_nativelegacy_NvPlayer_nativeFaixa(JNIEnv
   memset(f, 0, sizeof *f);
   f->numero = idx;
   f->ordinalMkv = tipo ? idx : -1;
+  f->descricao = !!(flags & 4);
+  f->sdh = !!(flags & 2);
+  if (!tipo) deJString(env, nome, f->nome, sizeof f->nome);
   if (strcmp(l, "und") && strcmp(l, "unknown") && strcmp(l, "zxx")) snprintf(f->idioma, sizeof f->idioma, "%s", l);
   if (f->idioma[0]) snprintf(f->rotulo, sizeof f->rotulo, "%s", i18n(ling_nome(f->idioma)));
   else snprintf(f->rotulo, sizeof f->rotulo, "%s %d", i18n(tipo ? "Legenda" : "Áudio"),

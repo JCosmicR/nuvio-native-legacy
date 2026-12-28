@@ -16,6 +16,11 @@
 //   8. a memoria e do PERFIL e sobrevive a releitura do arquivo.
 // Na e5b54bc4 (antes do conserto) o passo 1 ja falha: nada e ligado.
 #include "../src/faixas.c"
+static int ocultarSdh;
+int ajustes_ocultar_sdh(void) { return ocultarSdh; }
+const char *legenda_idioma(const char *id, const char *arq) { (void)arq; return id; }
+int xtream_url_limitada(const char *url) { (void)url; return 0; }
+
 #if __has_include("../src/legmemoria.c")
 #include "../src/legmemoria.c"
 #define TEM_LEGMEM 1
@@ -158,6 +163,15 @@ int main(void) {
   titulo("tt5712554:5:2");
   assert(abrir(-1) == 2);
 
+  // A escolha exata nao fura o filtro nem se perde ao desligar a opcao.
+  leg[2].sdh = 1; ocultarSdh = 1;
+  assert(abrir(-1) == 1);
+  leg[1].sdh = 1;
+  assert(abrir(-1) == -1);
+  ocultarSdh = 0;
+  assert(abrir(-1) == 2);
+  grandTour();
+
   // 5. a mesma faixa sumiu (outra fonte, numeros diferentes): o mesmo idioma.
   faixa(1, "pob", 7, LING_LEG_COMUM); faixa(2, "en", 8, LING_LEG_COMUM);
   assert(abrir(-1) == 1);
@@ -196,6 +210,12 @@ int main(void) {
   r = abrir(-1);
   printf("addon escolhido a mao volta: %d (%s)\n", r, urlExterna);
   assert(r == 1 && !strcmp(urlExterna, "http://s/b.srt"));
+  adds[1].sdh = 1; ocultarSdh = 1;
+  assert(abrir(-1) == 0 && !strcmp(urlExterna, "http://s/a.srt"));
+  adds[0].sdh = 1;
+  assert(abrir(-1) == -1);
+  ocultarSdh = 0;
+  assert(abrir(-1) == 1);
   nAdds = 0;
 
   // 4. desligada a mao: reabrir nao tem nenhuma, nem a padrao do arquivo.

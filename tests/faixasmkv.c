@@ -41,7 +41,11 @@ int main(int argc, char **argv) {
   ok(nf >= 6 && fx[5].forcado == 1 && fx[3].forcado == 0, "FlagForced lida", NULL);
 
   player(a, 2, l, 4);
+  ok(!fx[1].descricao && fx[2].descricao, "FlagVisualImpaired", NULL);
+  faixasmkv_audio_acessivel(a, 2, fx, nf);
+  ok(!a[0].descricao && a[1].descricao && a[1].numero == 1, "LG: AD no indice original", NULL);
   m = faixasmkv_aplicar(a, 2, l, 4, fx, nf);
+  ok(l[3].sdh && !l[0].sdh && a[1].descricao, "flags de acessibilidade no player", NULL);
   ok(m == 5, "cinco rotulos mudaram (legenda 1 ja estava certa)", NULL);
   ok(!strcmp(a[0].rotulo, "HUN  \xc2\xb7  DD 5.1") || strstr(a[0].rotulo, "DD 5.1") != NULL,
      "audio 1: idioma + nome, sem repetir 5.1", a[0].rotulo);

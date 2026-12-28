@@ -54,6 +54,9 @@ const char *faixasmkv_codec(const char *codecId);
 // Imagem (PGS/VobSub) nao entra aqui: faixasmkv_imagem_overlay.
 int faixasmkv_overlay(const char *codecId, int textoSimples);
 
+// webOS monta os rotulos no uMS. Preservar os indices e os rotulos da TV.
+void faixasmkv_audio_acessivel(VideoFaixa *aud, int nAud, const MkvFaixa *fx, int n);
+
 // Legenda de imagem que o app decodifica e desenha (PGS) no lugar do player.
 int faixasmkv_imagem_overlay(const char *codecId);
 int faixasmkv_tem_imagem(const MkvFaixa *fx, int n);

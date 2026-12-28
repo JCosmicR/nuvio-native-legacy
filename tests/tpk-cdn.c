@@ -110,6 +110,7 @@ int proxyts_e_url(const char *u) { (void)u; return 0; }
 static int modoFake = DTSTPK_PROG_TS;
 int ajustes_dts_tpk_modo(void) { return modoFake; }
 int ajustes_dts_ac3(void) { return 1; }
+int ajustes_ocultar_ad(void) { return 0; }
 int dts_tpk_disponivel(void) { return 0; }
 const char *dts_tpk_modo_nome(int m) { (void)m; return "TS"; }
 int dts_tpk_abrir(const char *url, const char *headers, int audio_ordinal, int stereo_aac,
@@ -239,12 +240,14 @@ int main(void) {
   video_definir_reconexao(1);
   video_definir_cabecalhos(headers);
   video_tocar("https://addon.test/private.mkv");
+  esperarAbrir(1);
   ok(!strcmp(ultCab, headers), "same origin retains source credentials");
   video_parar();
   cachedUrl = "https://addon.test:8443/other-origin"; nAbriu = 0;
   video_definir_reconexao(1);
   video_definir_cabecalhos(headers);
   video_tocar("https://addon.test/private.mkv");
+  esperarAbrir(1);
   ok(!strstr(ultCab, "secret"), "different port strips source credentials");
   video_parar(); cachedUrl = "https://cdn.test/checked";
   recenteSim = 0; resolveOk = 0; nAbriu = 0;

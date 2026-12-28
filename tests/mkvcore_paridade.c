@@ -101,6 +101,7 @@ static Buf valido(void) {
   fecha(&B, a);
   a = abre(&B, 0xAE);
   eluint(&B, 0xD7, 2); eluint(&B, 0x83, 2); elstr(&B, 0x86, "A_EAC3"); elstr(&B, 0x22B59C, "por");
+  eluint(&B, 0x55AC, 1);
   elstr(&B, 0x536E, "Surround 5.1");
   { long au = abre(&B, 0xE1); eluint(&B, 0x9F, 6); fecha(&B, au); }
   fecha(&B, a);
@@ -148,7 +149,7 @@ static Buf valido(void) {
 static int mesmoFaixa(const MkvFaixa *a, const MkvFaixa *b) {
   return a->numero == b->numero && a->tipo == b->tipo && !memcmp(a->idioma, b->idioma, sizeof a->idioma) &&
          !memcmp(a->nome, b->nome, sizeof a->nome) && !memcmp(a->codec, b->codec, sizeof a->codec) &&
-         a->forcado == b->forcado && a->sdh == b->sdh && a->canais == b->canais &&
+         a->forcado == b->forcado && a->sdh == b->sdh && a->descricao == b->descricao && a->canais == b->canais &&
          a->dvPerfil == b->dvPerfil && a->dvNivel == b->dvNivel && a->dvRpu == b->dvRpu &&
          a->dvEl == b->dvEl && a->dvBl == b->dvBl && a->dvCompat == b->dvCompat &&
          a->cpN == b->cpN && a->hvccNal62 == b->hvccNal62 && a->bamN == b->bamN &&

@@ -1321,6 +1321,15 @@ static int arrayDeLegendas(const char *corpo) {
   return 0;
 }
 
+static int legendaSdh(const char *q, const char *f) {
+  static const char *const chaves[] = {"hearingImpaired", "hearing_impaired", "sdh", "closedCaptions"};
+  char valor[8];
+  for (size_t i = 0; i < sizeof chaves / sizeof *chaves; i++)
+    if (js_bruto(q, f, chaves[i], valor, sizeof valor) && (!strcmp(valor, "true") || !strcmp(valor, "1")))
+      return 1;
+  return 0;
+}
+
 static int legendaRepetida(const Legenda *v, int n, const Legenda *l) {
   int i;
   for (i = 0; i < n; i++)
@@ -1513,6 +1522,7 @@ static void *buscarUmAddon(void *u) {
           snprintf(d->idioma, sizeof d->idioma, "%s", cod);
           snprintf(d->provedor, sizeof d->provedor, "%s", origem->nome);
           snprintf(d->arquivo, sizeof d->arquivo, "%s", nome);
+          d->sdh = legendaSdh(q, f);
           if (B->temporada >= 0 && B->episodio > 0)
             snprintf(d->rotulo, sizeof d->rotulo, i18n("T%dE%d  \xc2\xb7  %s%s%.22s"),
                      B->temporada, B->episodio, i18n(ling_nome(cod)), nome[0] ? "  \xc2\xb7  " : "", nome);

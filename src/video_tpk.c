@@ -25,6 +25,7 @@
 #include "idioma.h"
 #include "linguas.h"
 #include "audioescolha.h"
+#include "filtrofaixas.h"
 #include "mkv.h"
 #include "capmkv.h"
 #include "mkvass.h"
@@ -278,7 +279,7 @@ static void escolherAudioPreferido(void) {
     c[i].pode = f->numero >= 0 || convPossivel();
     c[i].numero = video_audio_numero_memoria(f);
   }
-  k = audioesc_escolher(c, nAudio, &o);
+  k = filtro_escolher_audio(c, faixaAudio, nAudio, audioAtual, ajustes_ocultar_ad(), &o);
   if (k >= 0 && k == audioAtual) {
     // A prova de que a ordem rodou mesmo quando nada muda (BD T3: a TV esconde
     // o DTS japones e a faixa 0 dela ja e o FLAC ingles).
@@ -980,12 +981,16 @@ static int videoConvertivel(void) {
   return 1;
 }
 
+static int audioMkvOculto(const MkvFaixa *m) {
+  return ajustes_ocultar_ad() && (m->descricao || filtro_marca(m->nome, 1, NULL));
+}
+
 // A faixa (TrackNumber) a converter sem a pessoa pedir, ou 0. tvLista: quantas
 // faixas de audio a TV listou (-1 = ainda nao se sabe). So quando NENHUMA faixa
 // do arquivo toca na TV: arquivo misto segue no que ja toca (o menu oferece as
 // outras). Entre as recusadas, a da ordem do audio, senao a primeira.
 static int trilhaParaConverter(int tvLista) {
-  int i, nArq = 0, nRec = 0, prim = 0, pre;
+  int i, nArq = 0, nRec = 0, prim = 0, visivel = 0, pre;
   if (tvLista > 0 || !videoConvertivel()) return 0;
   for (i = 0; i < mkvN; i++) {
     if (mkvFx[i].tipo != 2) continue;
@@ -993,10 +998,11 @@ static int trilhaParaConverter(int tvLista) {
     if (!faixaRecusada(&mkvFx[i])) continue;
     nRec++;
     if (!prim) prim = mkvFx[i].numero;
+    if (!visivel && !audioMkvOculto(&mkvFx[i])) visivel = mkvFx[i].numero;
   }
   if (!nRec || nRec != nArq) return 0;
   pre = trilhaPelaOrdem();   // a da ordem do audio (audioescolha.h), senao a primeira
-  return pre ? pre : prim;
+  return pre ? pre : visivel ? visivel : prim;
 }
 
 // A ORDEM DO AUDIO PELO CABECALHO, antes de a TV listar (abrir ja convertido,
@@ -1014,7 +1020,7 @@ static int trilhaPelaOrdem(void) {
     c[n].idioma = mkvFx[i].idioma; c[n].codec = mkvFx[i].codec; c[n].rotulo = mkvFx[i].nome;
     c[n].canais = mkvFx[i].canais;
     c[n].dts = rec[n] || audioesc_dts_truehd(mkvFx[i].codec, "");
-    c[n].pode = !rec[n] || pode;
+    c[n].pode = (!rec[n] || pode) && !audioMkvOculto(&mkvFx[i]);
     c[n].numero = 0x40000000 | mkvFx[i].numero;   // same MKV identity as the converted menu
     n++;
   }
@@ -1074,6 +1080,8 @@ static int listaDoArquivo(VideoFaixa *a, int *na, VideoFaixa *l, int *nl) {
     memset(f, 0, sizeof *f);
     f->numero = mkvFx[i].tipo == 17 ? *nl - 1 : -1;
     f->ordinalMkv = -1; f->stream_index = -1; f->stream_id = mkvFx[i].numero;
+    f->descricao = mkvFx[i].descricao; f->sdh = mkvFx[i].sdh;
+    snprintf(f->nome, sizeof f->nome, "%s", mkvFx[i].nome);
     snprintf(f->idioma, sizeof f->idioma, "%s", mkvFx[i].idioma);
   }
   faixasmkv_aplicar(a, *na, l, *nl, mkvFx, mkvN);

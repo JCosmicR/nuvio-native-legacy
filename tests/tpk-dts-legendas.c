@@ -96,6 +96,12 @@ static int abriuConversor;
 int proxyts_e_url(const char *u) { (void)u; return 0; }
 int ajustes_dts_tpk_modo(void) { return DTSTPK_HLS; }
 int ajustes_dts_ac3(void) { return 1; }
+int ajustes_ocultar_ad(void) { return 0; }
+int ajustes_audio_offset_ms(void) { return 0; }
+int debrid_tb_link(int usenet, int id, int file, char *url, unsigned n) {
+  (void)usenet; (void)id; (void)file; (void)url; (void)n; return 0;
+}
+void dts_remux_set_audio_offset_ms(int ms) { (void)ms; }
 int dts_tpk_disponivel(void) { return 1; }
 const char *dts_tpk_modo_nome(int m) { (void)m; return "HLS"; }
 int dts_tpk_abrir(const char *url, const char *headers, int audio_ordinal, int stereo_aac,
@@ -159,6 +165,7 @@ int main(void) {
 
   // A: header known before opening -> converted from the start.
   cabPronto = 1;
+  video_definir_reconexao(1);
   video_tocar("http://h/a.mkv");
   ok(abriuConversor == 1 && dts_tpk_e_url(ultUrl), "A: opens the converted stream directly");
   ok(video_n_legenda() == 3 && nTexto() == 2, "A: menu has the file's 3 subtitles (PGS is drawn by the app)");
@@ -181,6 +188,7 @@ int main(void) {
   // B: original first (TV lists the 2 text subtitles, no audio), then the
   // header arrives and the conversion starts mid-film.
   cabPronto = 0; abriuConversor = 0;
+  video_definir_reconexao(1);
   video_tocar("http://h/b.mkv");
   ok(!abriuConversor && !dts_tpk_e_url(ultUrl), "B: opens the original");
   playerPronto(0, 2);

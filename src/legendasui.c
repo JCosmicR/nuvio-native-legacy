@@ -11,6 +11,7 @@
 #include "plrilha.h"
 #include "text.h"
 #include "ajustes.h"
+#include "filtrofaixas.h"
 #include "rede.h"
 #include "escala.h"
 #include "catalogo.h"
@@ -94,6 +95,7 @@ int legendasui_montar(const VideoFaixa *const *emb, int nEmb,
       const VideoFaixa *f = emb[i];
       LegUiCand *c;
       if (!f || (f->letreiro ? 1 : 0) != passo) continue;
+      if (ajustes_ocultar_sdh() && filtro_sdh(f)) continue;
       c = &out[n++];
       memset(c, 0, sizeof *c);
       legendasui_id_embutida(f, c->id);
@@ -108,6 +110,7 @@ int legendasui_montar(const VideoFaixa *const *emb, int nEmb,
       formatoDoCodec(f->codec, c->formato);
     }
   for (i = 0; i < nAdd && n < max; i++) {
+    if (ajustes_ocultar_sdh() && filtro_addon(&add[i])) continue;
     LegUiCand *c = &out[n++];
     memset(c, 0, sizeof *c);
     c->leg = add[i];
@@ -425,6 +428,7 @@ static int embutidaViva(const LegUiCand *c) {
   int i, n = nEmbVivo();
   char id[24];
   for (i = 0; i < n; i++) {
+    if (ajustes_ocultar_sdh() && filtro_sdh(video_legenda(i))) continue;
     legendasui_id_embutida(video_legenda(i), id);
     if (!strcmp(id, c->id)) return i;
   }

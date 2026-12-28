@@ -12,6 +12,7 @@
 #include "idioma.h"
 #include "linguas.h"
 #include "audioescolha.h"
+#include "filtrofaixas.h"
 #include <SDL2/SDL.h>
 #include "marco.h"
 #include "mkv.h"
@@ -995,6 +996,50 @@ static void recorteNoPrimeiroQuadro(void) {
 
 // Definida junto da tela do DV (video_dv_tela), chamada no load e no playing.
 static void dvSilenciarTv(void);
+// A sonda publica os dados no fio de leitura. So o fio do app pode
+// trocar de sessao quando sair do audio convertido.
+static int reverAudio;
+static void escolherAudioPreferido(void) {
+  // A ORDEM DO AUDIO (audioescolha.h): a escolhida a mao nesta reproducao, o
+  // idioma preferido, o segundo, o original; em cada idioma a que nao e
+  // DTS/TrueHD antes (DTS que a TV recusa converte, ver audioNaoSup). Sem
+  // regra que decida, manter a faixa do pipeline, exceto quando oculta.
+  if (nAudio > 1) {
+    AudioCand c[NV_FAIXA_MAX];
+    int i, o, k;
+    for (i = 0; i < nAudio; i++) {
+      c[i].idioma = faixaAudio[i].idioma; c[i].codec = faixaAudio[i].codec;
+      c[i].rotulo = faixaAudio[i].rotulo; c[i].canais = faixaAudio[i].canais;
+      c[i].dts = audioesc_dts_truehd(faixaAudio[i].codec, faixaAudio[i].rotulo); c[i].pode = 1;
+      c[i].numero = faixaAudio[i].numero;
+    }
+    k = filtro_escolher_audio(c, faixaAudio, nAudio, audioAtual, ajustes_ocultar_ad(), &o);
+    if (k >= 0 && k != audioAtual) {
+      printf("[video] audio pela ordem (%s): %s (faixa %d de %d)\n", audioesc_origem_nome(o),
+             faixaAudio[k].rotulo, k + 1, nAudio);
+      fflush(stdout);
+      // Direto, e nao por audioAoCarregar: aquele campo e da RECUPERACAO
+      // (pipeline morto) e sobrescreve-lo aqui apagaria a faixa que a
+      // pessoa tinha escolhido antes da queda. O sourceInfo chega com o
+      // pipeline ja carregado, entao o selectTrack vale agora.
+      if (audioAoCarregar < 0) video_escolher_audio(k);
+    }
+  }
+}
+
+static int flagDaFaixa(const char *o, const char *fim, const char *chave) {
+  char valor[8];
+  return js_bruto(o, fim, chave, valor, sizeof valor) && (!strcmp(valor, "true") || !strcmp(valor, "1"));
+}
+
+static void dadosDaFaixa(VideoFaixa *f, const char *o, const char *fim) {
+  f->descricao = flagDaFaixa(o, fim, "audioDescription") || flagDaFaixa(o, fim, "visuallyImpaired");
+  f->sdh = flagDaFaixa(o, fim, "hearingImpaired") || flagDaFaixa(o, fim, "closedCaption");
+  if (!js_texto(o, fim, "title", f->nome, sizeof f->nome) &&
+      !js_texto(o, fim, "name", f->nome, sizeof f->nome))
+    js_texto(o, fim, "label", f->nome, sizeof f->nome);
+}
+
 static int eventoPayload(const char *p, unsigned minhaSessao) {
   if (minhaSessao != sessao) return 1;
   if (!p) return 1;
@@ -1047,6 +1092,7 @@ static int eventoPayload(const char *p, unsigned minhaSessao) {
         VideoFaixa *f = &faixaAudio[nAudio];
         char cod[16] = "", ch[8] = "", imm[16] = "";
         memset(f, 0, sizeof *f);
+        dadosDaFaixa(f, o, fo);
         f->numero = nAudio;
         f->stream_index = -1; f->stream_id = -1;
         { const char *l = strstr(o, "\"language\":\"");
@@ -1115,6 +1161,7 @@ static int eventoPayload(const char *p, unsigned minhaSessao) {
         if (!fo) break;
         VideoFaixa *f = &faixaLeg[nLeg];
         memset(f, 0, sizeof *f);
+        dadosDaFaixa(f, o, fo);
         f->numero = (int)numeroDe(o, "\"trackNum\":");
         // Resolvido so quando o cabecalho do MKV chega (lerMkv). O memset
         // acima deixaria 0, que e um ordinal VALIDO — a primeira legenda.
@@ -1159,32 +1206,7 @@ static int eventoPayload(const char *p, unsigned minhaSessao) {
       }
     }
 
-    // A ORDEM DO AUDIO (audioescolha.h): a escolhida a mao nesta reproducao, o
-    // idioma preferido, o segundo, o original; em cada idioma a que nao e
-    // DTS/TrueHD antes (DTS que a TV recusa converte, ver audioNaoSup). Sem
-    // regra que decida, NAO se mexe: a escolha do pipeline (faixa 0) e melhor
-    // que uma trocada por chute — quem quer outra abre a folha de faixas.
-    if (nAudio > 1) {
-      AudioCand c[NV_FAIXA_MAX];
-      int i, o, k;
-      for (i = 0; i < nAudio; i++) {
-        c[i].idioma = faixaAudio[i].idioma; c[i].codec = faixaAudio[i].codec;
-        c[i].rotulo = faixaAudio[i].rotulo; c[i].canais = faixaAudio[i].canais;
-        c[i].dts = audioesc_dts_truehd(faixaAudio[i].codec, faixaAudio[i].rotulo); c[i].pode = 1;
-        c[i].numero = faixaAudio[i].numero;
-      }
-      k = audioesc_escolher(c, nAudio, &o);
-      if (k >= 0 && k != audioAtual) {
-        printf("[video] audio pela ordem (%s): %s (faixa %d de %d)\n", audioesc_origem_nome(o),
-               faixaAudio[k].rotulo, k + 1, nAudio);
-        fflush(stdout);
-        // Direto, e nao por audioAoCarregar: aquele campo e da RECUPERACAO
-        // (pipeline morto) e sobrescreve-lo aqui apagaria a faixa que a
-        // pessoa tinha escolhido antes da queda. O sourceInfo chega com o
-        // pipeline ja carregado, entao o selectTrack vale agora.
-        if (audioAoCarregar < 0) video_escolher_audio(k);
-      }
-    }
+    escolherAudioPreferido();
 
     // O PIPELINE NAO DA IDIOMA DE LEGENDA. Medido nesta TV, num arquivo com 43
     // legendas: o audioTrackInfo vem com "en"/"es"/"fr"/"it" e TODA entrada do
@@ -2099,6 +2121,8 @@ static void *lerMkv(void *arg) {
   }
 
   completarAudioMkv(fx, n);
+  faixasmkv_audio_acessivel(faixaAudio, nAudio, fx, n);
+  __atomic_store_n(&reverAudio, 1, __ATOMIC_RELEASE);
   { int na = 0, achouVideo = 0;
     for (j = 0; j < n; j++) {
       if (fx[j].tipo == 1 && !achouVideo) {
@@ -2238,6 +2262,7 @@ static void *lerMkv(void *arg) {
           corrigiu = 1;
         }
         f->letreiro = letreiro;
+        f->sdh |= m->sdh;
         f->tipoLeg = ling_tipo_legenda(m->nome, m->forcado, m->sdh);
         if (jaTemIdioma && !corrigiu && !letreiro) continue;
         if (!jaTemIdioma && id[0]) casou++;
@@ -2383,6 +2408,11 @@ void video_bombear(void) {
   ack_publicar();
   velBombear();
   mkvRetryBombear();
+  if (__atomic_load_n(&reverAudio, __ATOMIC_RELAXED) &&
+      ligado && !dtsNativePending && audioAoCarregar < 0 &&
+      __atomic_exchange_n(&reverAudio, 0, __ATOMIC_ACQUIRE) &&
+      ajustes_ocultar_ad() && filtro_ad(video_audio(audioAtual)))
+    escolherAudioPreferido();
   acbBindRecolher();
   if (ligado) acbConfigurarTipo(dtsSessao != NULL);
   if (dtsSessao) bombearDts();
@@ -2439,7 +2469,8 @@ void video_bombear(void) {
   // sonda nao custa rede: dispara logo, e a legenda automatica decide no
   // sourceInfo em vez de esperar os 20 s de buffer.
   if (mkvPendente && !fioMkvVivo && urlAtual[0] &&
-      ((audioNaoSup && !nAudio) || bufferSeg - posSeg >= 20.0 || mkvass_cabecalho(urlAtual, NULL, NULL)))
+      ((ajustes_ocultar_ad() && nAudio > 1) || (ajustes_ocultar_sdh() && nLeg) ||
+       (audioNaoSup && !nAudio) || bufferSeg - posSeg >= 20.0 || mkvass_cabecalho(urlAtual, NULL, NULL)))
     video_sondar_mkv_agora();
   // Avanco pendente que ja repousou.
   if (seekEm && SDL_GetTicks() >= seekEm) {
@@ -3197,6 +3228,8 @@ static void bombearDts(void) {
       } else continue;
       f->stream_index = t->stream_index; f->stream_id = t->stream_id;
       f->canais = t->channels; f->letreiro = t->forced;
+      f->descricao = t->descricao; f->sdh = t->sdh;
+      snprintf(f->nome, sizeof f->nome, "%s", t->title);
       f->tipoLeg = t->forced ? LING_LEG_FORCADA : LING_LEG_COMUM;
       snprintf(f->codec, sizeof f->codec, "%s", t->codec);
       /* ASS consumers expect the Matroska CodecID, not an FFmpeg name. */
@@ -3206,6 +3239,7 @@ static void bombearDts(void) {
       snprintf(f->rotulo, sizeof f->rotulo, "%.26s · %.12s", t->language[0] ?
                i18n(ling_nome(t->language)) : i18n("Faixa"), t->codec);
     }
+    __atomic_store_n(&reverAudio, 1, __ATOMIC_RELEASE);
     legAtual = -1;
     if (initial) {
       int matches = 0, match = -1;

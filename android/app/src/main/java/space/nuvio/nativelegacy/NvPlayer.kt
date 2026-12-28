@@ -2307,12 +2307,13 @@ object NvPlayer {
                 val (g, i) = par
                 if (sel < 0 && g.isTrackSelected(i)) sel = n
                 val fmt = g.getTrackFormat(i)
-                nativeFaixa(0, n, fmt.language ?: "", 0, "", fmt.sampleMimeType ?: "", fmt.channelCount.coerceAtLeast(0))
+                val flags = if (fmt.roleFlags and C.ROLE_FLAG_DESCRIBES_VIDEO != 0) 4 else 0
+                nativeFaixa(0, n, fmt.language ?: "", flags, fmt.label ?: "", fmt.sampleMimeType ?: "", fmt.channelCount.coerceAtLeast(0))
             }
             for ((n, par) in l.withIndex()) {
                 val f = par.first.getTrackFormat(par.second)
                 val flags = (if (f.selectionFlags and C.SELECTION_FLAG_FORCED != 0) 1 else 0) or
-                    (if (f.roleFlags and C.ROLE_FLAG_DESCRIBES_MUSIC_AND_SOUND != 0) 2 else 0)
+                    (if (f.roleFlags and (C.ROLE_FLAG_DESCRIBES_MUSIC_AND_SOUND or C.ROLE_FLAG_CAPTION) != 0) 2 else 0)
                 nativeFaixa(1, n, f.language ?: "", flags, f.label ?: "", "", 0)
             }
             nativeFaixasFim(sel, -1)

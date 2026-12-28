@@ -16,6 +16,7 @@
 #include "mkvass.h"
 #include "assrender.h"
 #include "ajustes.h"
+#include "filtrofaixas.h"
 #include "catalogo.h"
 #include "linguas.h"
 #include "audioescolha.h"
@@ -478,6 +479,26 @@ static int velFocavel(void) { return velVisivel() && !video_velocidade_bloqueada
 
 void faixas_abrir(void) { faixas_abrir_em(0); }
 
+// So o menu e compacto. O player e a memoria continuam usando os indices
+// originais, inclusive se a sonda informar uma faixa AD com a folha aberta.
+static int audiosVisiveis[NV_FAIXA_MAX], nAudiosVisiveis;
+static int audioDaLinha(int linha) {
+  if (!ajustes_ocultar_ad()) return linha;
+  return linha >= 0 && linha < nAudiosVisiveis ? audiosVisiveis[linha] : -1;
+}
+
+static void mapearAudio(int alvo) {
+  int n = video_n_audio();
+  if (!ajustes_ocultar_ad()) { foco[0] = alvo; return; }
+  nAudiosVisiveis = 0;
+  for (int i = 0; i < n && i < NV_FAIXA_MAX; i++) {
+    if (filtro_ad(video_audio(i))) continue;
+    if (i == alvo) foco[0] = nAudiosVisiveis;
+    audiosVisiveis[nAudiosVisiveis++] = i;
+  }
+  if (foco[0] >= nAudiosVisiveis) foco[0] = nAudiosVisiveis ? nAudiosVisiveis - 1 : 0;
+}
+
 // Abre JA NA COLUNA que o botao pediu. O player tem um icone de audio e um de
 // legenda, e os dois abriam esta folha do mesmo jeito, com o foco no audio:
 // apertar "legendas" e cair no audio faz os dois botoes parecerem o mesmo
@@ -491,7 +512,8 @@ void faixas_abrir_em(int col) {
   coluna = modo;                 // audio -> col 0; legenda -> col 1
   ctl = -1;
   volFoco = 0; velFoco = 0;
-  foco[0] = video_audio_atual();
+  foco[0] = 0;
+  mapearAudio(video_audio_atual());
   // A legenda pode estar desligada (-1); a primeira linha da coluna e sempre
   // "Desativada", entao o indice da lista e deslocado em um.
   foco[1] = linhaDaLeg(legendaAtiva()) + 1;
@@ -499,6 +521,7 @@ void faixas_abrir_em(int col) {
   // A sonda esperava 20 s de buffer (video.c) — numa fonte lenta a folha
   // abria com "Legenda 1..N" e sem selo ASS, e a escolha ia a TV.
   if (modo) { video_sondar_mkv_agora(); legendasui_abrir(); }
+  else if (ajustes_ocultar_ad()) video_sondar_mkv_agora();
   // Clamp nas duas colunas. A lista de legendas CRESCE durante a sessao (as do
   // OpenSubtitles chegam depois) e a de audio so existe apos o sourceInfo:
   // guardar um indice de antes e reabrir sem conferir poe o foco fora do vetor.
@@ -569,7 +592,7 @@ static int linhaDaLeg(int i) {
 
 static int nLinhas(int col) {
   if (col == FX_COL_ESTILO) return FX_N_ESTILO;
-  if (col == 0) { int n = video_n_audio(); return n; }
+  if (col == 0) return ajustes_ocultar_ad() ? nAudiosVisiveis : video_n_audio();
   return nLegendas() + 1;   // +1 pela linha "Desativada"
 }
 
@@ -816,7 +839,13 @@ static const char *rotuloLegenda(int i, const char **marca) {
 // as de addon). E o OK da folha, e tambem o que a legenda automatica usa: os
 // dois tem de passar pelo mesmo caminho, senao uma faixa ASS escolhida sozinha
 // iria a TV sem o overlay e sem a linha de log que a folha deixa.
+static int legendaOculta(int i, int emb) {
+  if (i < 0 || !ajustes_ocultar_sdh()) return 0;
+  return i < emb ? filtro_sdh(video_legenda(i)) : filtro_addon(addons_legenda(i - emb));
+}
+
 static void escolherLegenda(int i) {
+  if (legendaOculta(i, video_n_legenda())) return;
   {
     int emb = video_n_legenda();
     const VideoFaixa *fe = (i >= 0 && i < emb) ? video_legenda(i) : NULL;
@@ -941,16 +970,18 @@ static void lembrarManual(int i) {
 
 static void aplicar(void) {
   if (coluna == 0) {
+    int idx = audioDaLinha(foco[0]);
+    if (idx < 0 || (ajustes_ocultar_ad() && filtro_ad(video_audio(idx)))) return;
     // F06: outra faixa de audio = outras falas; a escuta em curso nao vale mais.
-    if (video_audio_atual() != foco[0]) legsync_audio_trocou();
+    if (video_audio_atual() != idx) legsync_audio_trocou();
     // A ordem automatica (audioescolha.h) volta a esta faixa neste titulo, e
     // nos outros episodios: gravada no perfil (audiomemoria.h), com o numero
     // dela para a mesma release (bingeGroup).
-    { const VideoFaixa *f = video_audio(foco[0]);
+    { const VideoFaixa *f = video_audio(idx);
       if (f && !player_id_canal()[0])
         audioesc_lembrar_faixa(f->idioma, f->codec, f->rotulo, f->canais,
                               video_audio_numero_memoria(f)); }
-    video_escolher_audio(foco[0]);
+    video_escolher_audio(idx);
   } else {
     // A pessoa escolheu: a automatica nao mexe mais nesta sessao, nem se a
     // escolha foi "Desativada".
@@ -979,7 +1010,8 @@ static int legendaExata(const LegMem *mt, int nEmb, int nAdd) {
     nomes[i] = f ? f->rotulo : "";
   }
   for (i = 0; i < nAdd; i++) { legendasui_id_addon(addons_legenda(i), idsBuf[i]); ids[i] = idsBuf[i]; }
-  return legmem_exata(mt, nums, emb, nomes, nEmb, ids, nAdd);
+  int r = legmem_exata(mt, nums, emb, nomes, nEmb, ids, nAdd);
+  return legendaOculta(r, nEmb) ? -1 : r;
 }
 static void legendaPreDownload(void) {
   char tit[64]; int origem, r, n;
@@ -1034,7 +1066,7 @@ static void legendaAutomatica(Uint32 agora) {
   // liga quando o AUDIO ja esta no idioma da legenda (ling_legenda_auto_tipo).
   for (i = 0; i < nEmb; i++) {
     const VideoFaixa *f = video_legenda(i);
-    emb[i] = f ? f->idioma : "";
+    emb[i] = f && !(ajustes_ocultar_sdh() && filtro_sdh(f)) ? f->idioma : "";
     tipos[i] = !f ? LING_LEG_COMUM : f->tipoLeg ? f->tipoLeg : f->letreiro ? LING_LEG_LETREIROS : LING_LEG_COMUM;
   }
   fa = video_audio(video_audio_atual());
@@ -1050,6 +1082,7 @@ static void legendaAutomatica(Uint32 agora) {
   soForcada = forcadaAuto && audio[0] && pref[0] &&
               strcasecmp(pref, "none") && ling_casa(audio, pref);
   embFechado = video_mkv_sondado() != 0 || passou >= FX_AUTO_EMB_MS;
+  if (ajustes_ocultar_sdh() && nEmb && !embFechado) return;
   // So confia na lista dos addons quando ela e DESTE titulo: sem imdb o app
   // nao pede legenda nenhuma (app.c), e o que estiver em memoria e do anterior.
   if (ci && ci->imdb[0]) {
@@ -1057,7 +1090,7 @@ static void legendaAutomatica(Uint32 agora) {
     if (nAdd > LEG_MAX) nAdd = LEG_MAX;
     for (i = 0; i < nAdd; i++) {
       const Legenda *l = addons_legenda(i);
-      snprintf(addIdiomas[i], sizeof addIdiomas[i], "%s", l ? l->idioma : "");
+      snprintf(addIdiomas[i], sizeof addIdiomas[i], "%s", l && !(ajustes_ocultar_sdh() && filtro_addon(l)) ? l->idioma : "");
       add[i] = addIdiomas[i];
     }
     addFechado = addons_legendas_prontas();
@@ -1131,6 +1164,9 @@ static void legendaAutomatica(Uint32 agora) {
     if (v) {
       int nv = addons_legendas_copiar(v, LEG_MAX, NULL, NULL);
       uint64_t lem = ci ? legauto_lembrada(ci->imdb[0] ? ci->imdb : ci->titulo, pref) : 0;
+      // A copia mantem os indices. O classificador ignora URLs vazias.
+      if (ajustes_ocultar_sdh())
+        for (int j = 0; j < nv; j++) if (filtro_addon(&v[j])) v[j].url[0] = 0;
       int b = legauto_escolher(v, nv, pref, legauto_midia(video_url_atual()), NULL, 0, lem);
       if (b >= 0 && b < nAdd) r = nEmb + b;
       free(v);
@@ -1288,6 +1324,7 @@ static void avisarQueda(int e) {
 }
 
 void faixas_atualizar(float dt, Uint32 agora) {
+  if (aberta && !modo && ajustes_ocultar_ad()) mapearAudio(audioDaLinha(foco[0]));
   if (aberta && modo && coluna == 1) legendasui_atualizar(dt);
   // #202: the platform refused the speed (LG/.tpk answer after the request):
   // the row is gone and playback is back at 1x; say it once.
@@ -1313,6 +1350,14 @@ void faixas_atualizar(float dt, Uint32 agora) {
   // piscaria no caminho de volta.
   if (aberta || anim < .01f) animTopo = anim_mola(animTopo, faixas_estilo_topo() ? 1.0f : 0.0f, dt, NV_MOLA_TELA);
   legendaPreDownload();
+  // A sonda pode terminar depois do prazo da selecao automatica.
+  if (ajustes_ocultar_sdh() && !legExternaId[0] && player_com_video()) {
+    int i = legOverlay >= 0 ? legOverlay : video_legenda_atual();
+    if (i >= 0 && filtro_sdh(video_legenda(i))) {
+      escolherLegenda(-1);
+      legAuto = 1;
+    }
+  }
   legendaAutomatica(agora);
   if (!legAuto) legenda_pre_descartar("automatica encerrada");
   pilAtualizar(agora);
@@ -1526,7 +1571,7 @@ static void linhaLista(int col, int i, float x, float y, float w, float a) {
   GfxRect lr = { x, y, w, IL_LN_H };
   nome[0] = sub[0] = 0;
   if (!col) {
-    const VideoFaixa *f = video_audio(i);
+    const VideoFaixa *f = video_audio(audioDaLinha(i));
     partirRotulo(f ? f->rotulo : "", nome, sizeof nome, sub, sizeof sub);
     idioma = f ? f->idioma : NULL;
   } else if (i == 0) {
@@ -1544,7 +1589,7 @@ static void linhaLista(int col, int i, float x, float y, float w, float a) {
   }
   if (sel) plrui_linha_foco(lr, 22.0f, a);
   rostoIdioma((GfxRect){ x + 22.0f, y + (IL_LN_H - 52.0f) * 0.5f, 52.0f, 52.0f }, idioma, icone, sel, a);
-  ativo = col == 0 ? i == video_audio_atual() : legDaLinha(i - 1) == legendaAtiva();
+  ativo = col == 0 ? audioDaLinha(i) == video_audio_atual() : legDaLinha(i - 1) == legendaAtiva();
   { float tx = x + 22.0f + 52.0f + 18.0f, tw = w - (tx - x) - 22.0f - (ativo ? 46.0f : 0.0f);
     int c = sel ? 255 : 219, cs = 122;
     TxtLinha ln = txt_linha_corta(TXT_ILHA_FORTE, nome, c, c, c - 2, 255, tw);
@@ -2139,6 +2184,7 @@ static void faixas_desenharCorpo_(Uint32 agora) {
 int faixas_legenda_ativa(void) { return legendaAtiva(); }
 const char *faixas_legenda_externa_id(void) { return legExternaId; }
 void faixas_escolher_embutida(int i) {
+  if (legendaOculta(i, video_n_legenda())) return;
   legAuto = 0;
   i = i < 0 ? -1 : i < video_n_legenda() ? i : -1;
   escolherLegenda(i);
@@ -2148,6 +2194,7 @@ void faixas_escolher_embutida(int i) {
 // live list may have been replaced since the snapshot, so the index is
 // resolved again by identity and the URL comes from the copy.
 void faixas_escolher_externa(const Legenda *l) {
+  if (ajustes_ocultar_sdh() && filtro_addon(l)) return;
   Legenda *v;
   char id[24], idv[24];
   int n, j;
